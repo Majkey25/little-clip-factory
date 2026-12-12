@@ -39,6 +39,8 @@ import { createGameSession, createStore, SAVE_KEY } from './storage.js';
 import { createFactoryScene } from './scene.js';
 import { approvedParentOrigin } from './embed.js';
 
+// The static shell has no labels or control state until this module runs.
+document.body.hidden = false;
 const framed = window.parent !== window;
 const parentOrigin = framed
   ? approvedParentOrigin(window.location.href, document.referrer, window.parent === window.top)
@@ -282,6 +284,7 @@ function applyLanguage() {
   rules = makeRules();
   document.documentElement.lang = lang;
   document.title = t('pageTitle');
+  setText('progress-limit', t('progressClips', { n: rules.phase2, goal: rules.phase2 }));
   for (const el of document.querySelectorAll('[data-i18n]')) setText(/** @type {HTMLElement} */ (el), t(el.dataset.i18n));
   $('factory-canvas').setAttribute('aria-label', t('sceneAlt'));
   const toggle = $('lang-toggle');
@@ -317,6 +320,8 @@ function setAttr(el, name, value) {
 
 function renderSession() {
   const mode = session.status;
+  const connecting = mode === 'connecting' || mode === 'closed';
+  document.body.classList.toggle('connecting', connecting);
   const keys = {
     connecting: 'sessionConnecting', active: 'sessionActive', readonly: 'sessionReadonly',
     waiting: 'sessionWaiting', local: 'sessionLocal', closed: 'sessionConnecting',
@@ -328,7 +333,7 @@ function renderSession() {
   button.disabled = mode === 'waiting';
   button.setAttribute('aria-busy', String(mode === 'waiting'));
   setText('continue-here', t('sessionContinue'));
-  $('session-active').hidden = mode !== 'active';
+  $('session-active').hidden = !connecting && mode !== 'active';
   setText('session-active', t('sessionActive'));
   setText('reset-text', t(mode === 'local' ? 'resetLocalText' : 'resetText'));
   setText('reset-confirm', t(mode === 'local' ? 'resetLocalConfirm' : 'resetConfirm'));
@@ -428,6 +433,10 @@ function render() {
   $('guide').hidden = Boolean(s.ending);
   const [guide, guideVars] = nextStep(s);
   setText('guide-text', t(guide, guideVars));
+  // Buying wire first changes the next tip. Size it using the same pure action as Make.
+  const preview = $('guide-preview');
+  preview.hidden = guide !== 'guideMake';
+  if (!preview.hidden) setText('guide-preview-text', t(...nextStep(makeClip(s))));
   const automated = s.makers > 0 || s.harvesters > 0 || s.upgrades.autoSell;
   const run = $('toggle-run');
   run.hidden = s.running && !automated;
@@ -518,12 +527,12 @@ function render() {
 
   renderGraph();
   renderLog();
+  renderSession();
   renderAnnouncement();
   renderEnding();
-  renderSession();
 }
 
-const POP = [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }];
+const POP = [{ transform: 'scale(1)' }, { transform: 'scale(var(--pop-scale, 1.12))' }, { transform: 'scale(1)' }];
 // Briefly pop what a manual action changed, so the cause and effect are visible.
 function pop(...selectors) {
   if (!motionEnabled || reducedMotion.matches) return;

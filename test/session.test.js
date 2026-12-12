@@ -5,6 +5,16 @@ import { createGameSession, createStore, SAVE_KEY } from '../src/storage.js';
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
+function mockWindow(t, window) {
+  window.parent ??= window;
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: window });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'window', previous);
+    else delete globalThis.window;
+  });
+}
+
 // The fixture models an exclusive browser lock, including queued aborts and promise-held ownership.
 function lockManager() {
   let held = null;
@@ -300,6 +310,31 @@ test('a failed read during handoff never replaces an unreadable save with a fres
   assert.equal(f.saved.makers, 1);
 });
 
+test('embedded play leaves standalone progress and language untouched even with storage access', async (t) => {
+  const f = fixture(t);
+  const saved = JSON.stringify(buyMaker(createState()));
+  let accesses = 0;
+  mockWindow(t, {
+    parent: {},
+    get localStorage() {
+      accesses += 1;
+      return { getItem: (key) => key === SAVE_KEY ? saved : 'cs', setItem() {} };
+    },
+  });
+  const store = createStore();
+  const session = f.session({}, store);
+  session.start();
+  await flush();
+  assert.equal(session.state.makers, 0);
+  assert.equal(session.status, 'local');
+  assert.equal(store.loadLang(), null);
+  assert.equal(session.commit(makeClip(session.state)), true);
+  session.stop();
+  session.start();
+  assert.equal(session.state.clips, 1);
+  assert.equal(accesses, 0);
+});
+
 test('the actual store preserves newer-version saves and rejects malformed version claims', async (t) => {
   const f = fixture(t);
   const values = new Map();
@@ -308,12 +343,7 @@ test('the actual store preserves newer-version saves and rejects malformed versi
     setItem: (key, value) => values.set(key, value),
     removeItem: (key) => values.delete(key),
   };
-  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage } });
-  t.after(() => {
-    if (previous) Object.defineProperty(globalThis, 'window', previous);
-    else delete globalThis.window;
-  });
+  mockWindow(t, { localStorage });
   const future = JSON.stringify({ ...createState(), version: CONFIG.schemaVersion + 1, makers: 9 });
   values.set(SAVE_KEY, future);
   const store = createStore();
@@ -353,12 +383,7 @@ test('a full but readable store restores progress and refuses a failed save hand
     },
     removeItem() {},
   };
-  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage } });
-  t.after(() => {
-    if (previous) Object.defineProperty(globalThis, 'window', previous);
-    else delete globalThis.window;
-  });
+  mockWindow(t, { localStorage });
   const store = createStore();
   assert.equal(store.loadGame().status, 'loaded');
   assert.equal(store.loadGame().state.makers, 1);

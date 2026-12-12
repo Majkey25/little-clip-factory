@@ -10,7 +10,7 @@
     <title>Little Clip Factory</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
-  <body>
+  <body hidden>
     <svg class="sprite" aria-hidden="true" focusable="false">
       <symbol id="clip-icon" viewBox="0 0 24 24">
         <path
@@ -54,6 +54,12 @@
       <a class="skip-link" href="#controls" data-i18n="skip"></a>
       <div class="brand">
         <h1 data-i18n="pageTitle"></h1>
+        <p class="save-status" role="status">
+          <span id="storage-note" class="storage-note" hidden></span>
+          <span id="session-active" class="session-active" hidden></span>
+          <span class="storage-note" data-i18n="storageCorrupt" aria-hidden="true"></span>
+          <span class="storage-note" data-i18n="storageFailed" aria-hidden="true"></span>
+        </p>
       </div>
       <nav class="header-links">
         <a href="https://Majkey25.github.io/little-ai/#/alignment" target="_blank" rel="noopener" data-i18n="course"></a>
@@ -62,7 +68,6 @@
     </header>
 
     <main>
-      <p id="storage-note" class="storage-note" role="status" hidden></p>
       <div id="session-bar" class="session-bar" hidden>
         <p id="session-note" role="status"></p>
         <button type="button" id="continue-here" class="btn small" hidden></button>
@@ -86,7 +91,10 @@
                 <div class="bar" id="phase-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="goal">
                   <div class="bar-fill" id="phase-fill"></div>
                 </div>
-                <span class="progress-text" id="progress-text" aria-hidden="true"></span>
+                <span class="progress-text" aria-hidden="true">
+                  <span id="progress-text"></span>
+                  <span id="progress-limit"></span>
+                </span>
               </div>
             </div>
           </div>
@@ -100,6 +108,9 @@
 
           <div class="guide" id="guide">
             <p><strong class="guide-label" data-i18n="guideTitle"></strong> <span id="guide-text"></span></p>
+            <p id="guide-preview" aria-hidden="true">
+              <strong class="guide-label" data-i18n="guideTitle"></strong> <span id="guide-preview-text"></span>
+            </p>
             <button type="button" id="toggle-run" class="btn small"></button>
           </div>
 
@@ -164,13 +175,10 @@
             <p class="hint" data-i18n="worldLegend"></p>
           </div>
 
-          <div class="line-controls">
-            <div class="speed" id="speed" role="group" aria-labelledby="speed-label">
-              <span id="speed-label" data-i18n="speed"></span>
-              <button type="button" class="chip" data-speed="1">1×</button>
-              <button type="button" class="chip" data-speed="5">5×</button>
-            </div>
-            <span id="session-active" class="session-active" hidden></span>
+          <div class="speed" id="speed" role="group" aria-labelledby="speed-label">
+            <span id="speed-label" data-i18n="speed"></span>
+            <button type="button" class="chip" data-speed="1">1×</button>
+            <button type="button" class="chip" data-speed="5">5×</button>
           </div>
 
           <details class="insight" id="insight">

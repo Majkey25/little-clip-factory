@@ -130,6 +130,40 @@ a {
   font-weight: 700;
 }
 
+/* An autosave can replace a corrupt-save notice, then clear. Size for both translations. */
+.save-status {
+  display: grid;
+  justify-items: start;
+  align-items: center;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.save-status > span {
+  grid-area: 1 / 1;
+}
+
+.storage-note {
+  padding: 0.125rem 0.5rem;
+  background: var(--peach);
+  border-radius: 4px;
+}
+
+.session-active {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.session-active[hidden] ~ .storage-note {
+  display: none;
+}
+
+.storage-note[aria-hidden],
+.storage-note:not([hidden]) + .session-active,
+.connecting .save-status {
+  visibility: hidden;
+}
+
 .header-links {
   display: flex;
   flex-wrap: wrap;
@@ -231,7 +265,20 @@ main {
   gap: 1rem;
 }
 
-.storage-note,
+/* Reserve the board's space without showing targets until save ownership settles. */
+.connecting main > :not(.session-bar),
+.connecting .site-footer {
+  visibility: hidden;
+}
+
+.connecting .session-bar {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+}
+
 .session-bar {
   padding: 0.5rem 1rem;
   background: var(--peach);
@@ -376,16 +423,31 @@ main {
 }
 
 .progress-text {
+  display: grid;
+  justify-items: end;
   color: var(--muted);
   font-size: 0.88rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
+/* Reserve the next translated tip and full workshop count before the first tap. */
+.progress-text > span,
+.guide > p {
+  grid-area: 1 / 1;
+}
+
+#progress-limit,
+#guide-preview {
+  visibility: hidden;
+}
+
 .guide {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  /* Scrolling to follow the centered tip would move Make under the finger. */
+  overflow-anchor: none;
   gap: 0.5rem 0.75rem;
   padding: 0.55rem 0.6rem 0.55rem 0.9rem;
   background: var(--yellow-soft);
@@ -427,6 +489,9 @@ main {
 }
 
 .station.clips {
+  /* Keep Make under its counter even when the neighboring sell price wraps. */
+  grid-template-rows: none;
+  align-content: start;
   background: #f5f8fd;
   border-color: var(--lavender-line);
 }
@@ -467,6 +532,11 @@ main {
 .metric.minor dd {
   font-size: 0.95rem;
   font-weight: 800;
+}
+
+#stat-clips {
+  /* Keep the workshop count on the same line as it grows to three digits. */
+  min-width: 3ch;
 }
 
 .icon {
@@ -569,28 +639,10 @@ main {
   border-left-style: solid;
 }
 
-.line-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-
-.line-controls:not(:has(> :not([hidden]))) {
-  display: none;
-}
-
 .speed {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-weight: 700;
-}
-
-.session-active {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.85rem;
   font-weight: 700;
 }
 
@@ -1015,13 +1067,18 @@ body.embed .brand h1 {
     gap: 0.5rem;
   }
   .station {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    /* Keep the longest label out of the button's focus ring. Counts can wrap. */
+    grid-template-columns: 1fr minmax(0, 1.35fr);
     grid-template-rows: none;
     align-items: center;
     padding: 0.55rem 0.65rem;
   }
   .metric dd {
     font-size: 1.3rem;
+    /* A full-width count has more room to pulse into the padding than toward the focus ring. */
+    width: fit-content;
+    transform-origin: 75% center;
+    --pop-scale: 1.06;
   }
   .tick {
     font-size: 18px;
@@ -1039,8 +1096,21 @@ body.embed .brand h1 {
   .guide {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+@media (max-width: 340px), (max-width: 15em) {
   .station .icon {
     display: none;
+  }
+}
+
+/* Leave room for both columns when the viewport fits very little text. */
+@media (max-width: 15em) {
+  .station {
+    padding-inline: 0.4rem;
+  }
+  .station .btn {
+    padding-inline: 0.25rem;
   }
 }
 

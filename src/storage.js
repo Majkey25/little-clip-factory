@@ -9,7 +9,8 @@ const HANDOFF_WAIT_MS = 10_000;
 // Private browsing or strict settings can make localStorage throw on access.
 function openStorage() {
   try {
-    return window.localStorage;
+    // Embedded play stays local even if the guide omits its sandbox.
+    return window.parent === window ? window.localStorage : null;
   } catch {
     return null;
   }
