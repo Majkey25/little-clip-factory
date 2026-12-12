@@ -115,6 +115,9 @@ function makeRules() {
   return {
     target: fmt.int.format(CONFIG.target),
     phase2: fmt.int.format(CONFIG.phase2Clips),
+    // The last fractional value can wrap sooner than the grouped integer limit.
+    workshopCounter: fmt.dec.format(CONFIG.phase2Clips - 0.1),
+    factoryCounter: fmt.dec.format(CONFIG.maxValue - 0.1),
     safe: CONFIG.safeWorld,
     floor: CONFIG.protectFloor,
     buffer: fmt.int.format(CONFIG.wireBuffer),
@@ -194,17 +197,21 @@ function nextStep(s) {
 /**
  * Real progress toward the next phase, or toward the clip goal in the last one.
  * @param {import('./game.js').GameState} s
- * @returns {[number, string]}
+ * @returns {[number, string, string]} Share, current label and full label for sizing.
  */
 function phaseProgress(s) {
   if (s.phase === 2) {
     const cost = UPGRADES.drones.cost;
     const saved = Math.min(s.funds, cost);
-    return [saved / cost, t('progressDrones', { money: money(saved), cost: money(cost) })];
+    const price = money(cost);
+    const label = (amount) => t('progressDrones', { money: amount, cost: price });
+    return [saved / cost, label(money(saved)), label(price)];
   }
   const goal = s.phase === 1 ? CONFIG.phase2Clips : CONFIG.target;
   const made = Math.min(s.clips, goal);
-  return [made / goal, t('progressClips', { n: count(made), goal: fmt.int.format(goal) })];
+  const limit = s.phase === 1 ? rules.phase2 : rules.target;
+  const label = (n) => t('progressClips', { n, goal: limit });
+  return [made / goal, label(count(made)), label(limit)];
 }
 
 /** Short reason under a purchase that cannot be made yet. @param {import('./game.js').GameState} s */
@@ -238,13 +245,11 @@ const research = UPGRADE_IDS.map((id) => {
 });
 
 const policyInputs = /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[name="policy"]'));
+const counters = document.querySelectorAll('.counter');
 const speedButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('[data-speed]'));
 const resetButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('[data-action="reset"]'));
 const press = /** @type {HTMLButtonElement} */ ($('scene-make'));
-press.addEventListener('click', () => {
-  $('make-clip').click();
-  if (press.disabled && !state.ending) $('controls').focus({ preventScroll: true });
-});
+const makeButton = /** @type {HTMLButtonElement} */ ($('make-clip'));
 
 function renderExplainer() {
   const list = $('explain-list');
@@ -284,7 +289,6 @@ function applyLanguage() {
   rules = makeRules();
   document.documentElement.lang = lang;
   document.title = t('pageTitle');
-  setText('progress-limit', t('progressClips', { n: rules.phase2, goal: rules.phase2 }));
   for (const el of document.querySelectorAll('[data-i18n]')) setText(/** @type {HTMLElement} */ (el), t(el.dataset.i18n));
   $('factory-canvas').setAttribute('aria-label', t('sceneAlt'));
   const toggle = $('lang-toggle');
@@ -423,20 +427,22 @@ function render() {
   setText('phase-step', t('phaseStep', { n: s.phase }));
   setText('phase-name', t(`phase${s.phase}`));
   setText('goal', t(`goal${s.phase}`));
-  const [share, progress] = phaseProgress(s);
+  const [share, progress, limit] = phaseProgress(s);
   const bar = $('phase-progress');
   setAttr(bar, 'aria-valuenow', String(Math.floor(share * 100)));
   setAttr(bar, 'aria-valuetext', progress);
   $('phase-fill').style.width = `${share * 100}%`;
   setText('progress-text', progress);
+  setText('progress-limit', limit);
 
   $('guide').hidden = Boolean(s.ending);
   const [guide, guideVars] = nextStep(s);
   setText('guide-text', t(guide, guideVars));
-  // Buying wire first changes the next tip. Size it using the same pure action as Make.
+  // Make can replace the first tip or reach the quota while play continues.
   const preview = $('guide-preview');
-  preview.hidden = guide !== 'guideMake';
-  if (!preview.hidden) setText('guide-preview-text', t(...nextStep(makeClip(s))));
+  const previewQuota = s.phase > 1 && s.policy === 'maximize' && guide !== 'guideQuota';
+  preview.hidden = guide !== 'guideMake' && !previewQuota;
+  if (!preview.hidden) setText('guide-preview-text', previewQuota ? t('guideQuota') : t(...nextStep(makeClip(s))));
   const automated = s.makers > 0 || s.harvesters > 0 || s.upgrades.autoSell;
   const run = $('toggle-run');
   run.hidden = s.running && !automated;
@@ -444,6 +450,8 @@ function render() {
   setButton('toggle-run', t(s.running ? 'pause' : 'resume'), !s.ending);
   setAttr(run, 'aria-label', t(s.running ? 'pauseLabel' : 'resumeLabel'));
 
+  const counterLimit = s.phase === 1 ? rules.workshopCounter : rules.factoryCounter;
+  for (const counter of counters) setAttr(counter, 'data-limit', counterLimit);
   setText('stat-wire', count(s.wire));
   setText('stat-inventory', fmt.dec.format(s.inventory));
   setText('stat-clips', fmt.dec.format(s.clips));
@@ -512,7 +520,7 @@ function render() {
   }
   for (const button of resetButtons) button.disabled = !session.canPlay;
 
-  press.disabled = /** @type {HTMLButtonElement} */ ($('make-clip')).disabled;
+  press.disabled = makeButton.disabled;
   setAttr(press, 'aria-label', t('makeClip'));
   setAttr(press, 'title', t('makeClip'));
   factoryScene.update(s, { motion: motionEnabled && !reducedMotion.matches, canPlay: session.canPlay, lang });
@@ -546,9 +554,15 @@ function act(action, ...selectors) {
   session.commit(next);
 }
 
-$('make-clip').addEventListener('click', () => {
-  act(makeClip, '#stat-wire', '#stat-inventory');
-});
+for (const button of [makeButton, press]) {
+  button.addEventListener('click', (event) => {
+    // Opening the factory replaces the goal and tip. Keep the tapped control under the finger.
+    const top = event.isTrusted && state.phase === 1 ? button.getBoundingClientRect().top : null;
+    act(makeClip, '#stat-wire', '#stat-inventory');
+    if (top !== null && state.phase === 2) window.scrollBy(0, button.getBoundingClientRect().top - top);
+    if (button === press && press.disabled && !state.ending) $('controls').focus({ preventScroll: true });
+  });
+}
 $('sell').addEventListener('click', () => act(sellInventory, '#stat-inventory', '#stat-funds'));
 $('buy-wire').addEventListener('click', () => act(buyWire, '#stat-wire', '#stat-funds'));
 $('recover-wire').addEventListener('click', () => act(recoverWire, '#stat-wire'));
@@ -579,7 +593,7 @@ dialog.addEventListener('close', () => {
   if (dialog.returnValue !== 'confirm' || !session.canPlay) return;
   session.commit(createState());
   session.save();
-  $('make-clip').focus();
+  makeButton.focus();
 });
 
 $('lang-toggle').addEventListener('click', () => {

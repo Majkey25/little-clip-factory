@@ -34,6 +34,7 @@
 
 body {
   margin: 0;
+  overflow-wrap: anywhere;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
@@ -97,16 +98,18 @@ a {
 .skip-link {
   position: absolute;
   left: 1rem;
-  top: -4rem;
-  padding: 0.5rem 1rem;
+  bottom: 100%;
+  max-width: calc(100% - 2rem);
+  padding: 0.5rem min(1rem, 6vw);
   background: var(--ink);
   color: #fff;
-  border-radius: 999px;
+  border-radius: 1.25rem;
   z-index: 10;
 }
 
 .skip-link:focus {
   top: 1rem;
+  bottom: auto;
 }
 
 /* Header */
@@ -136,7 +139,6 @@ a {
   justify-items: start;
   align-items: center;
   font-size: 0.85rem;
-  overflow-wrap: anywhere;
 }
 
 .save-status > span {
@@ -296,7 +298,6 @@ main {
 .session-bar p {
   flex: 1 1 250px;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .hint {
@@ -323,6 +324,7 @@ main {
 
 /* Factory board */
 .board {
+  container-type: inline-size;
   display: grid;
   gap: 0.9rem;
   padding: 1.1rem;
@@ -431,7 +433,7 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
-/* Reserve the next translated tip and full workshop count before the first tap. */
+/* Reserve the next translated tip and the full progress label before the first tap. */
 .progress-text > span,
 .guide > p {
   grid-area: 1 / 1;
@@ -465,10 +467,6 @@ main {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   vertical-align: 0.1em;
-}
-
-.guide .btn {
-  white-space: nowrap;
 }
 
 /* Stations: wire in, clips out, money back */
@@ -532,6 +530,22 @@ main {
 .metric.minor dd {
   font-size: 0.95rem;
   font-weight: 800;
+}
+
+/* Reserve space for counts above Make to wrap without shifting the button. */
+.counter {
+  display: grid;
+}
+
+.counter span,
+.counter::before {
+  grid-area: 1 / 1;
+  transform-origin: inherit;
+}
+
+.counter::before {
+  visibility: hidden;
+  content: attr(data-limit);
 }
 
 #stat-clips {
@@ -641,6 +655,7 @@ main {
 
 .speed {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   font-weight: 700;
@@ -660,7 +675,8 @@ summary::-webkit-details-marker {
 
 summary::after {
   content: '';
-  flex: 0 0 20px;
+  flex: none;
+  width: 20px;
   height: 20px;
   margin-left: auto;
   background: currentColor;
@@ -680,6 +696,7 @@ details[open] > summary::after {
 }
 
 .insight-label {
+  flex: none;
   padding: 0 0.5rem;
   background: var(--lavender);
   color: var(--purple-deep);
@@ -705,6 +722,7 @@ details[open] > summary::after {
 
 /* Side: automation, research, policy */
 .side {
+  container-type: inline-size;
   display: grid;
   gap: 1rem;
 }
@@ -801,6 +819,7 @@ details[open] > summary::after {
 
 .option {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 0.6rem;
   padding: 0.6rem 0.75rem;
@@ -823,6 +842,7 @@ details[open] > summary::after {
 
 .option span {
   display: grid;
+  flex: 1 1 7rem;
 }
 
 .option small {
@@ -1067,11 +1087,20 @@ body.embed .brand h1 {
     gap: 0.5rem;
   }
   .station {
-    /* Keep the longest label out of the button's focus ring. Counts can wrap. */
-    grid-template-columns: 1fr minmax(0, 1.35fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
     grid-template-rows: none;
     align-items: center;
     padding: 0.55rem 0.65rem;
+  }
+  /* With side-by-side controls the counts can grow below the button. */
+  .clips .station-actions {
+    align-self: start;
+  }
+  .clips .counter::before {
+    content: none;
+  }
+  .counter span {
+    width: fit-content;
   }
   .metric dd {
     font-size: 1.3rem;
@@ -1085,7 +1114,6 @@ body.embed .brand h1 {
   }
 }
 
-/* Keep actions beside their counters even in narrow embeds. */
 @media (max-width: 340px) {
   main {
     padding-inline: 0.5rem;
@@ -1093,8 +1121,43 @@ body.embed .brand h1 {
   .board {
     padding: 0.65rem;
   }
+}
+
+/* Three stations need enough space for their buttons at the current text size. */
+@container (max-width: 30rem) {
+  .stations {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 18rem) {
   .guide {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .insight summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: start;
+  }
+  .insight-label {
+    grid-column: 1 / -1;
+  }
+  .insight summary::after {
+    grid-area: 2 / 2;
+  }
+}
+
+/* Stack when enlarged text leaves too little room for a label and a button. */
+@container (max-width: 12rem) {
+  .station {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .clips .counter::before {
+    content: attr(data-limit);
+  }
+  .panel,
+  .option {
+    padding-inline: 0.5rem;
   }
 }
 
