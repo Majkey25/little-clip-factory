@@ -43,6 +43,24 @@ Pause automation, switch policy or choose 1× or 5× speed. Reset asks for confi
 
 ## Saves and multiple tabs
 
+Open the standalone game twice and choose **Continue here** in the second tab. The first tab must finish saving before the second can take over.
+
+```mermaid
+sequenceDiagram
+    participant A as Active tab
+    participant B as Second tab
+    B->>A: Request control
+    alt Save succeeds
+        A->>A: Save and release the lock
+        B->>B: Acquire lock and reload saved state
+    else Save fails
+        A->>A: Keep control and unsaved changes
+        B->>B: Stay read-only
+    end
+```
+
+If the second tab stays read-only, keep the first one open while it retries. [Save coordination](src/storage.js) and [game rules](src/game.js) are separate, so switching tabs should never start a second production loop for the same save.
+
 Progress uses `localStorage` and is validated on load. One active session holds an exclusive Web Lock for its lifetime. Other standalone tabs follow saved progress in a read-only view. **Continue here** requests control: the owner saves before releasing its lock, and the new owner reloads the save before accepting actions. Failed saves are retried. If the owner cannot save for a handoff, it keeps control and its unsaved state. The guide's opaque-origin sandbox uses page-only play instead; open the full game to continue a saved game. Embedded play does not read, change or migrate existing saves.
 
 If storage cannot be read or safe coordination is unavailable, the game allows page-only play and leaves any existing save unchanged. A save from a newer schema version is also preserved rather than overwritten. Invalid data from a supported schema starts a fresh game with a notice. Reset in page-only mode restarts that page's game without changing the stored save.
