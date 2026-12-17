@@ -119,4 +119,4 @@ Built for the [Little AI guide](https://Majkey25.github.io/little-ai/#/alignment
 
 ## License
 
-The original code in this repository is released under the [MIT License](LICENSE). The license does not cover Universal Paperclips.
+The original code in this repository is released under the [MIT License](LICENSE). It grants no rights to Universal Paperclips by Frank Lantz, a separate work that inspired this project.
