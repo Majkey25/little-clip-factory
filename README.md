@@ -111,6 +111,10 @@ The GitHub Pages workflow runs tests and builds before uploading `dist`. Select 
 
 Relative asset paths keep `dist` portable to repository subdirectories or a future Cloudflare static host. The existing build command and output directory remain `npm run build` and `dist`. No Cloudflare deployment, Worker, D1 database or backend is configured. Host configuration should keep mutable HTML revalidatable and allow long-lived immutable caching for fingerprinted assets; these files do not set custom GitHub Pages cache headers.
 
+## Contributing
+
+Anyone can contribute. See [Contributing](CONTRIBUTING.md) for the fork-and-PR process and how to check your change.
+
 ## Credits
 
 Inspired by [Universal Paperclips](https://www.decisionproblem.com/paperclips/) by Frank Lantz. Little Clip Factory is an original educational adaptation: its code, text and artwork are new, and it is not affiliated with the original game.
