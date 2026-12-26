@@ -6,19 +6,21 @@ Build a paperclip factory, automate production and manage the world's resources.
 
 ## Run it
 
-Use Node.js 24 and npm to match CI. Vite 8 requires Node.js 20.19+ on the 20.x line or 22.12+; earlier 22.x releases are unsupported.
+Use Node.js 24 and npm to match CI. The Solid 2 Vite plugin requires Node.js 22.12 or later.
 
 ```sh
 npm ci
 npm run dev      # http://127.0.0.1:4174
 npm test         # node --test, game logic and save coordination
-npm run build    # static site in dist/
+npm run build    # type-check the Solid interface and build the static site in dist/
 npm run preview  # serve the built site on http://127.0.0.1:4174
 ```
 
 For the embedded game in the local Little AI guide, stop the game dev server, run `npm run build`, then `npm run preview`. Only the preview of the public build accepts the opaque iframe origin; the source-serving dev server keeps Vite's default CORS restrictions. Rebuild and reload after game changes.
 
 The current suite covers deterministic game logic and save coordination, including both endings, fractional-production milestones, reset, ownership transfer, failed storage and newer save versions.
+
+For browser checks, start the dev server and run the Playwright CLI instructions in [make.js](browser/make.js), [autosave.js](browser/autosave.js) and [progress.js](browser/progress.js). Give each check a fresh browser session with a disposable save. They exercise touch and keyboard input, save warnings, research, the safe ending and reset after reload.
 
 ### URL options
 
@@ -96,7 +98,9 @@ Sources:
 ## Project layout
 
 - `src/game.js`: pure game state, actions and the `advance` tick function, with no DOM access.
-- `src/main.js`: rendering, input and the game loop.
+- `src/main.tsx`: Solid 2 interface, controls, history graph and canvas integration.
+- `src/session.ts`: reactive session state, game loop and browser events.
+- `src/labels.ts`: localized guidance, formatting and progress labels.
 - `src/scene.js`: Canvas2D factory graphics, with bounded equipment, a 30 fps cap and no animation while paused, offscreen, hidden or read-only.
 - `src/storage.js`: validated saves, Web Lock ownership, explicit handoff and page-only fallbacks.
 - `src/i18n.js`: English and Czech text.
