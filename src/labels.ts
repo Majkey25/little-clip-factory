@@ -70,7 +70,10 @@ export function labels(lang: Language) {
   const fill = (template: string, vars: Values = {}) =>
     template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? rules[name as keyof typeof rules] ?? ''));
   const t = (key: Message, vars?: Values) => fill(text.ui[key], vars);
-  const count = (value: number) => fmt.int.format(Math.floor(value));
+  const count = (value: number) => {
+    const next = Math.ceil(value);
+    return fmt.int.format(reachesClips(value, next) ? next : Math.floor(value));
+  };
   const money = (value: number) => fmt.money.format(value);
   // Floor to one decimal so 59.96% never displays as a safe 60%.
   const worldPct = (world: number) => fmt.dec.format(Math.floor(world * 10) / 10);

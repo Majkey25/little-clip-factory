@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { labels } from '../src/labels.ts';
 import * as game from '../src/game.js';
 import {
   CONFIG,
@@ -46,6 +47,12 @@ test('one unit of wire or inventory rules out emergency wire, but a fraction doe
   const empty = { ...createState(), funds: 0, wire: 0 };
   const last = advance({ ...empty, makers: 1, wire: 1.5 }, 0.5);
   assert.ok(game.canMakeClip(last));
+  for (const language of ['en', 'cs']) {
+    const { count } = labels(language);
+    assert.equal(count(last.wire), '1');
+    assert.equal(count(0.99999), '0');
+    assert.equal(count(1.00001), '1');
+  }
   assert.equal(makeClip(last).wire, 0);
   assert.equal(canRecoverWire(last), false);
   assert.equal(canRecoverWire({ ...empty, inventory: 1 - Number.EPSILON }), false);
