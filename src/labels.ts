@@ -5,7 +5,9 @@ import {
   canBuyMaker,
   canBuyUpgrade,
   canBuyWire,
+  canMakeClip,
   canRecoverWire,
+  canSell,
   harvesterCost,
   makerCost,
   reachesClips,
@@ -84,7 +86,7 @@ export function labels(lang: Language) {
     // Affordable: the specific tip. Otherwise name the next buy and how to get the money.
     const buy = (canBuy: boolean, key: Message, name: string, cost: number): Tip => {
       if (canBuy) return [key, { money: money(cost) }];
-      const sellFirst = s.inventory >= 1 && !s.upgrades.autoSell;
+      const sellFirst = canSell(s) && !s.upgrades.autoSell;
       return [sellFirst ? 'guideSellFor' : 'guideSaveFor', { name, money: money(cost) }];
     };
     const study = (id: Upgrade, key: Message) =>
@@ -96,15 +98,15 @@ export function labels(lang: Language) {
     }
     if (canRecoverWire(s)) return ['guideDonation'];
     // Drones still bringing wire is not a stall.
-    if (s.wire < 1 && !(s.running && s.harvesters > 0 && s.world > worldFloor(s))) {
+    if (!canMakeClip(s) && !(s.running && s.harvesters > 0 && s.world > worldFloor(s))) {
       if (canBuyWire(s)) return ['guideBuyWire'];
-      if (s.inventory >= 1) return ['guideSellForWire'];
+      if (canSell(s)) return ['guideSellForWire'];
       return [s.running ? 'guideWaitWire' : 'guidePaused'];
     }
     if (!s.running && (s.makers > 0 || s.harvesters > 0 || s.upgrades.autoSell)) return ['guidePaused'];
     if (s.phase === 1) {
-      if (s.clips < 1) return ['guideMake'];
-      if (s.makers === 0 && s.funds === CONFIG.startFunds && s.inventory >= 1) return ['guideSell'];
+      if (!reachesClips(s.clips, 1)) return ['guideMake'];
+      if (s.makers === 0 && s.funds === CONFIG.startFunds && canSell(s)) return ['guideSell'];
       if (s.makers === 0) return buy(canBuyMaker(s), 'guideBuyMaker', t('makerName'), makerCost(s));
       return [canBuyMaker(s) ? 'guideMoreMakers' : 'guideFactory', { money: money(makerCost(s)) }];
     }
