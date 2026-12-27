@@ -162,13 +162,13 @@ export const worldFloor = (s) => (s.policy === 'protect' ? CONFIG.protectFloor :
 export const isUpgradeUnlocked = (s, id) => s.phase >= UPGRADES[id].phase;
 
 /** @param {GameState} s */
-export const canMakeClip = (s) => !s.ending && s.wire >= 1;
+export const canMakeClip = (s) => !s.ending && reachesClips(s.wire, 1);
 /** @param {GameState} s */
-export const canSell = (s) => !s.ending && s.inventory >= 1;
+export const canSell = (s) => !s.ending && reachesClips(s.inventory, 1);
 /** @param {GameState} s */
 export const canBuyWire = (s) => !s.ending && wireBatch(s) >= 1;
 /** Emergency teaching-game recovery, available only when no resource path remains. @param {GameState} s */
-export const canRecoverWire = (s) => !s.ending && s.wire < 1 && s.inventory < 1 && (s.harvesters === 0 || s.world <= worldFloor(s)) && !canBuyWire(s);
+export const canRecoverWire = (s) => !s.ending && !canMakeClip(s) && !canSell(s) && (s.harvesters === 0 || s.world <= worldFloor(s)) && !canBuyWire(s);
 /** @param {GameState} s */
 export const canBuyMaker = (s) => !s.ending && s.makers < CONFIG.maxCount && affordable(s, makerCost(s));
 /** @param {GameState} s */

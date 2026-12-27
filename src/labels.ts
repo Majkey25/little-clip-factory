@@ -5,7 +5,9 @@ import {
   canBuyMaker,
   canBuyUpgrade,
   canBuyWire,
+  canMakeClip,
   canRecoverWire,
+  canSell,
   harvesterCost,
   makerCost,
   reachesClips,
@@ -68,7 +70,13 @@ export function labels(lang: Language) {
   const fill = (template: string, vars: Values = {}) =>
     template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? rules[name as keyof typeof rules] ?? ''));
   const t = (key: Message, vars?: Values) => fill(text.ui[key], vars);
-  const count = (value: number) => fmt.int.format(Math.floor(value));
+  // Display only completed units or tenths, allowing the same roundoff as the actions.
+  const completed = (value: number, scale: number) => {
+    const next = Math.ceil(value * scale) / scale;
+    return reachesClips(value, next) ? next : Math.floor(value * scale) / scale;
+  };
+  const count = (value: number) => fmt.int.format(completed(value, 1));
+  const clipCount = (value: number) => fmt.dec.format(completed(value, 10));
   const money = (value: number) => fmt.money.format(value);
   // Floor to one decimal so 59.96% never displays as a safe 60%.
   const worldPct = (world: number) => fmt.dec.format(Math.floor(world * 10) / 10);
@@ -84,7 +92,7 @@ export function labels(lang: Language) {
     // Affordable: the specific tip. Otherwise name the next buy and how to get the money.
     const buy = (canBuy: boolean, key: Message, name: string, cost: number): Tip => {
       if (canBuy) return [key, { money: money(cost) }];
-      const sellFirst = s.inventory >= 1 && !s.upgrades.autoSell;
+      const sellFirst = canSell(s) && !s.upgrades.autoSell;
       return [sellFirst ? 'guideSellFor' : 'guideSaveFor', { name, money: money(cost) }];
     };
     const study = (id: Upgrade, key: Message) =>
@@ -96,15 +104,15 @@ export function labels(lang: Language) {
     }
     if (canRecoverWire(s)) return ['guideDonation'];
     // Drones still bringing wire is not a stall.
-    if (s.wire < 1 && !(s.running && s.harvesters > 0 && s.world > worldFloor(s))) {
+    if (!canMakeClip(s) && !(s.running && s.harvesters > 0 && s.world > worldFloor(s))) {
       if (canBuyWire(s)) return ['guideBuyWire'];
-      if (s.inventory >= 1) return ['guideSellForWire'];
+      if (canSell(s)) return ['guideSellForWire'];
       return [s.running ? 'guideWaitWire' : 'guidePaused'];
     }
     if (!s.running && (s.makers > 0 || s.harvesters > 0 || s.upgrades.autoSell)) return ['guidePaused'];
     if (s.phase === 1) {
-      if (s.clips < 1) return ['guideMake'];
-      if (s.makers === 0 && s.funds === CONFIG.startFunds && s.inventory >= 1) return ['guideSell'];
+      if (!reachesClips(s.clips, 1)) return ['guideMake'];
+      if (s.makers === 0 && s.funds === CONFIG.startFunds && canSell(s)) return ['guideSell'];
       if (s.makers === 0) return buy(canBuyMaker(s), 'guideBuyMaker', t('makerName'), makerCost(s));
       return [canBuyMaker(s) ? 'guideMoreMakers' : 'guideFactory', { money: money(makerCost(s)) }];
     }
@@ -137,5 +145,5 @@ export function labels(lang: Language) {
     return maxed ? t('maxed') : t('need', { money: money(Math.ceil((cost - s.funds - 1e-9) * 100) / 100) });
   }
 
-  return { text, fill, t, count, money, fmt, rules, worldPct, logText, nextStep, phaseProgress, missing };
+  return { text, fill, t, count, clipCount, money, fmt, rules, worldPct, logText, nextStep, phaseProgress, missing };
 }

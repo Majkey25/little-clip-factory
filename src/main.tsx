@@ -442,13 +442,13 @@ function App() {
                       <span>{t('statInventory')}</span>
                     </dt>
                     <dd class="counter" data-limit={counterLimit()}>
-                      <span id="stat-inventory">{copy().fmt.dec.format(game().inventory)}</span>
+                      <span id="stat-inventory">{copy().clipCount(game().inventory)}</span>
                     </dd>
                   </div>
                   <div class="metric minor">
                     <dt>{t('statClips')}</dt>
                     <dd class="counter" data-limit={counterLimit()}>
-                      <span id="stat-clips">{copy().fmt.dec.format(game().clips)}</span>
+                      <span id="stat-clips">{copy().clipCount(game().clips)}</span>
                     </dd>
                   </div>
                 </dl>
@@ -706,7 +706,7 @@ function App() {
                 time: clock(game().time),
                 from: graph().from,
                 to: graph().to,
-                clips: copy().fmt.dec.format(game().clips),
+                clips: copy().clipCount(game().clips),
                 world: copy().worldPct(game().world),
               })}
             </p>

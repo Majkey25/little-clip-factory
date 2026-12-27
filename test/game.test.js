@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { labels } from '../src/labels.ts';
 import * as game from '../src/game.js';
 import {
   CONFIG,
@@ -30,6 +31,48 @@ test('buying a maker spends its cost and unaffordable purchases change nothing',
   const broke = { ...start, funds: 0 };
   assert.equal(buyMaker(broke), broke);
   assert.equal(buyWire(broke), broke);
+});
+
+test('one second of automatic production allows a sale after reload', () => {
+  let state = buyMaker(createState());
+  for (let i = 0; i < 5; i++) state = advance(state, 0.2);
+  const loaded = restoreState(JSON.parse(JSON.stringify(state)));
+  assert.ok(game.canSell(loaded));
+  const sold = game.sellInventory(loaded);
+  assert.equal(sold.inventory, 0);
+  assert.equal(sold.funds, 10.25);
+});
+
+test('one unit of wire or inventory rules out emergency wire, but a fraction does not', () => {
+  const empty = { ...createState(), funds: 0, wire: 0 };
+  const last = advance({ ...empty, makers: 1, wire: 1.5 }, 0.5);
+  assert.ok(last.wire < 1);
+  assert.ok(game.canMakeClip(last));
+  for (const language of ['en', 'cs']) {
+    const { count } = labels(language);
+    assert.equal(count(last.wire), '1');
+    assert.equal(count(0.99999), '0');
+    assert.equal(count(1.00001), '1');
+  }
+  assert.equal(makeClip(last).wire, 0);
+  assert.equal(canRecoverWire(last), false);
+  assert.equal(canRecoverWire({ ...empty, inventory: 1 - Number.EPSILON }), false);
+  const partial = { ...empty, wire: 0.99999, inventory: 0.99999 };
+  assert.equal(game.canMakeClip(partial), false);
+  assert.equal(game.canSell(partial), false);
+  assert.ok(canRecoverWire(partial));
+});
+
+test('a partial clip never looks ready to sell', () => {
+  const maker = buyMaker(createState());
+  const partial = advance(maker, 0.96);
+  const ready = advance(maker, 1);
+  assert.equal(game.canSell(partial), false);
+  assert.equal(labels('cs').clipCount(partial.inventory), '0,9');
+  assert.equal(labels('en').clipCount(partial.inventory), '0.9');
+  assert.equal(labels('en').clipCount(0.3 - Number.EPSILON), '0.3');
+  assert.equal(labels('en').clipCount(ready.inventory), '1');
+  assert.ok(game.canSell(ready));
 });
 
 test('low funds still buy a partial wire batch', () => {
