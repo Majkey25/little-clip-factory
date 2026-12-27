@@ -70,10 +70,13 @@ export function labels(lang: Language) {
   const fill = (template: string, vars: Values = {}) =>
     template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? rules[name as keyof typeof rules] ?? ''));
   const t = (key: Message, vars?: Values) => fill(text.ui[key], vars);
-  const count = (value: number) => {
-    const next = Math.ceil(value);
-    return fmt.int.format(reachesClips(value, next) ? next : Math.floor(value));
+  // Display only completed units or tenths, allowing the same roundoff as the actions.
+  const completed = (value: number, scale: number) => {
+    const next = Math.ceil(value * scale) / scale;
+    return reachesClips(value, next) ? next : Math.floor(value * scale) / scale;
   };
+  const count = (value: number) => fmt.int.format(completed(value, 1));
+  const clipCount = (value: number) => fmt.dec.format(completed(value, 10));
   const money = (value: number) => fmt.money.format(value);
   // Floor to one decimal so 59.96% never displays as a safe 60%.
   const worldPct = (world: number) => fmt.dec.format(Math.floor(world * 10) / 10);
@@ -142,5 +145,5 @@ export function labels(lang: Language) {
     return maxed ? t('maxed') : t('need', { money: money(Math.ceil((cost - s.funds - 1e-9) * 100) / 100) });
   }
 
-  return { text, fill, t, count, money, fmt, rules, worldPct, logText, nextStep, phaseProgress, missing };
+  return { text, fill, t, count, clipCount, money, fmt, rules, worldPct, logText, nextStep, phaseProgress, missing };
 }

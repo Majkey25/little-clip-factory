@@ -46,6 +46,7 @@ test('one second of automatic production allows a sale after reload', () => {
 test('one unit of wire or inventory rules out emergency wire, but a fraction does not', () => {
   const empty = { ...createState(), funds: 0, wire: 0 };
   const last = advance({ ...empty, makers: 1, wire: 1.5 }, 0.5);
+  assert.ok(last.wire < 1);
   assert.ok(game.canMakeClip(last));
   for (const language of ['en', 'cs']) {
     const { count } = labels(language);
@@ -60,6 +61,18 @@ test('one unit of wire or inventory rules out emergency wire, but a fraction doe
   assert.equal(game.canMakeClip(partial), false);
   assert.equal(game.canSell(partial), false);
   assert.ok(canRecoverWire(partial));
+});
+
+test('a partial clip never looks ready to sell', () => {
+  const maker = buyMaker(createState());
+  const partial = advance(maker, 0.96);
+  const ready = advance(maker, 1);
+  assert.equal(game.canSell(partial), false);
+  assert.equal(labels('cs').clipCount(partial.inventory), '0,9');
+  assert.equal(labels('en').clipCount(partial.inventory), '0.9');
+  assert.equal(labels('en').clipCount(0.3 - Number.EPSILON), '0.3');
+  assert.equal(labels('en').clipCount(ready.inventory), '1');
+  assert.ok(game.canSell(ready));
 });
 
 test('low funds still buy a partial wire batch', () => {
